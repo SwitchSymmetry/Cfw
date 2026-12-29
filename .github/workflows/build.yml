@@ -1,0 +1,33 @@
+name: Build Atmosphere
+
+on:
+  push:
+    branches: [ master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkita64:latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install dependencies
+        run: |
+          apt-get update && apt-get install -y python3-pip zip
+          pip3 install lz4 pycryptodome --break-system-packages
+          dkp-pacman -Syu --noconfirm switch-glm switch-libjpeg-turbo hactool
+
+      - name: Build
+        run: make -j$(nproc) dist
+
+      - name: Upload Build
+        uses: actions/upload-artifact@v4
+        with:
+          name: Atmosphere-5.0.1
+          path: out/*.zip
