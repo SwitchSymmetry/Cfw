@@ -9,7 +9,12 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/atmosphere-nx/atmosphere-build:latest
+      image: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
+      DEVKITA64: /opt/devkitpro/devkitA64
+      PATH: /opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:/opt/devkitpro/devkitARM/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
     steps:
       - name: Checkout code
@@ -17,9 +22,40 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Install build dependencies from source
+        run: |
+          apt-get update && apt-get install -y python3-pip zip git cmake nasm autoconf automake libtool pkg-config
+          git config --global --add safe.directory '*'
+          pip3 install lz4 pycryptodome --break-system-packages
+
+          GH="https://github.com"
+
+          # Build Atmosphere's fork of libnx (nx library only)
+          git clone --depth=1 "${GH}/Atmosphere-NX/libnx.git" /tmp/libnx
+          make -C /tmp/libnx/nx -j$(nproc)
+          make -C /tmp/libnx/nx install
+
+          # Install glm headers
+          git clone --depth=1 --branch 0.9.9.8 "${GH}/g-truc/glm.git" /tmp/glm
+          mkdir -p /opt/devkitpro/portlibs/switch/include
+          cp -r /tmp/glm/glm /opt/devkitpro/portlibs/switch/include/
+
+          # Build libjpeg-turbo for Switch
+          git clone --depth=1 --branch 3.0.1 "${GH}/libjpeg-turbo/libjpeg-turbo.git" /tmp/libjpeg
+          cmake -S /tmp/libjpeg -B /tmp/libjpeg/build \
+            -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Switch.cmake \
+            -DCMAKE_INSTALL_PREFIX=/opt/devkitpro/portlibs/switch \
+            -DENABLE_SHARED=OFF -DWITH_SIMD=OFF -DWITH_TURBOJPEG=OFF
+          make -C /tmp/libjpeg/build -j$(nproc) install
+
+          # Build hactool
+          git clone --depth=1 "${GH}/SciresM/hactool.git" /tmp/hactool
+          cp /tmp/hactool/config.mk.template /tmp/hactool/config.mk
+          make -C /tmp/hactool -j$(nproc)
+          cp /tmp/hactool/hactool /usr/local/bin/
+
       - name: Build Atmosphere
         run: |
-          git config --global --add safe.directory '*'
           make -j1
           make release
 
