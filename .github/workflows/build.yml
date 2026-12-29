@@ -10,6 +10,11 @@ jobs:
     runs-on: ubuntu-latest
     container:
       image: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+      DEVKITARM: /opt/devkitpro/devkitARM
+      DEVKITA64: /opt/devkitpro/devkitA64
+      PATH: /opt/devkitpro/tools/bin:/opt/devkitpro/devkitA64/bin:/opt/devkitpro/devkitARM/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
     steps:
       - name: Checkout code
@@ -27,10 +32,12 @@ jobs:
 
           # Build Atmosphere's fork of libnx
           git clone --depth=1 "${GH}/Atmosphere-NX/libnx.git" /tmp/libnx
-          make -C /tmp/libnx -j$(nproc) install
+          make -C /tmp/libnx -j$(nproc)
+          make -C /tmp/libnx install
 
           # Install glm headers for Switch
           git clone --depth=1 --branch 0.9.9.8 "${GH}/g-truc/glm.git" /tmp/glm
+          mkdir -p /opt/devkitpro/portlibs/switch/include
           cp -r /tmp/glm/glm /opt/devkitpro/portlibs/switch/include/
 
           # Build libjpeg-turbo for Switch
