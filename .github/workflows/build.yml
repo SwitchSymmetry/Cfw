@@ -23,16 +23,18 @@ jobs:
           git config --global --add safe.directory '*'
           pip3 install lz4 pycryptodome --break-system-packages
 
+          GH="https://github.com"
+
           # Build Atmosphere's fork of libnx
-          git clone --depth=1 https://github.com /tmp/libnx
+          git clone --depth=1 "${GH}/Atmosphere-NX/libnx.git" /tmp/libnx
           make -C /tmp/libnx -j$(nproc) install
 
           # Install glm headers for Switch
-          git clone --depth=1 --branch 0.9.9.8 https://github.com /tmp/glm
+          git clone --depth=1 --branch 0.9.9.8 "${GH}/g-truc/glm.git" /tmp/glm
           cp -r /tmp/glm/glm /opt/devkitpro/portlibs/switch/include/
 
           # Build libjpeg-turbo for Switch
-          git clone --depth=1 --branch 3.0.1 https://github.com /tmp/libjpeg
+          git clone --depth=1 --branch 3.0.1 "${GH}/libjpeg-turbo/libjpeg-turbo.git" /tmp/libjpeg
           cmake -S /tmp/libjpeg -B /tmp/libjpeg/build \
             -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Switch.cmake \
             -DCMAKE_INSTALL_PREFIX=/opt/devkitpro/portlibs/switch \
@@ -40,7 +42,7 @@ jobs:
           make -C /tmp/libjpeg/build -j$(nproc) install
 
           # Build hactool from source
-          git clone --depth=1 https://github.com /tmp/hactool
+          git clone --depth=1 "${GH}/SciresM/hactool.git" /tmp/hactool
           cp /tmp/hactool/config.mk.template /tmp/hactool/config.mk
           make -C /tmp/hactool -j$(nproc)
           cp /tmp/hactool/hactool /usr/local/bin/
