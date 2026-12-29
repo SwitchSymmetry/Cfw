@@ -17,11 +17,33 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Install Python & Zip tools
+      - name: Install tools & build missing Switch libs from source
         run: |
-          apt-get update && apt-get install -y python3-pip zip git
+          apt-get update && apt-get install -y python3-pip zip git cmake nasm
           git config --global --add safe.directory '*'
           pip3 install lz4 pycryptodome --break-system-packages
+
+          # Build Atmosphere's fork of libnx
+          git clone --depth=1 https://github.com /tmp/libnx
+          make -C /tmp/libnx -j$(nproc) install
+
+          # Install glm headers for Switch
+          git clone --depth=1 --branch 0.9.9.8 https://github.com /tmp/glm
+          cp -r /tmp/glm/glm /opt/devkitpro/portlibs/switch/include/
+
+          # Build libjpeg-turbo for Switch
+          git clone --depth=1 --branch 3.0.1 https://github.com /tmp/libjpeg
+          cmake -S /tmp/libjpeg -B /tmp/libjpeg/build \
+            -DCMAKE_TOOLCHAIN_FILE=/opt/devkitpro/cmake/Switch.cmake \
+            -DCMAKE_INSTALL_PREFIX=/opt/devkitpro/portlibs/switch \
+            -DENABLE_SHARED=OFF -DWITH_SIMD=OFF -DWITH_TURBOJPEG=OFF
+          make -C /tmp/libjpeg/build -j$(nproc) install
+
+          # Build hactool from source
+          git clone --depth=1 https://github.com /tmp/hactool
+          cp /tmp/hactool/config.mk.template /tmp/hactool/config.mk
+          make -C /tmp/hactool -j$(nproc)
+          cp /tmp/hactool/hactool /usr/local/bin/
 
       - name: Full Build
         run: |
