@@ -22,7 +22,7 @@ jobs:
           apt-get update && apt-get install -y python3-pip zip git curl
           git config --global --add safe.directory '*'
           pip3 install lz4 pycryptodome --break-system-packages
-          sed -i 's|^#XferCommand = /usr/bin/curl.*|XferCommand = /usr/bin/curl -A "Mozilla/5.0" -L -C - -f -o %o %u|' /etc/pacman.conf
+          echo 'XferCommand = /usr/bin/curl -A "Mozilla/5.0" -L -C - -f -o %o %u' >> /opt/devkitpro/pacman/etc/pacman.conf
           dkp-pacman -Syu --noconfirm switch-glm switch-libjpeg-turbo hactool
 
       - name: Full Build
