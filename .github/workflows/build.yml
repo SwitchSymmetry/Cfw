@@ -2,7 +2,7 @@ name: Build Atmosphere
 
 on:
   push:
-    branches: [ master ]
+    branches: [ master, main ]
   workflow_dispatch:
 
 jobs:
@@ -19,15 +19,22 @@ jobs:
 
       - name: Install dependencies
         run: |
-          apt-get update && apt-get install -y python3-pip zip
+          apt-get update && apt-get install -y python3-pip zip git
+          git config --global --add safe.directory '*'
           pip3 install lz4 pycryptodome --break-system-packages
           dkp-pacman -Syu --noconfirm switch-glm switch-libjpeg-turbo hactool
 
-      - name: Build
-        run: make -j$(nproc) dist
+      - name: Full Build
+        run: |
+          make -j$(nproc)
+          make release
 
       - name: Upload Build
         uses: actions/upload-artifact@v4
         with:
           name: Atmosphere-5.0.1
-          path: out/*.zip
+          if-no-files-found: error
+          path: |
+            *.zip
+            out/*.zip
+            **/fusee.bin
