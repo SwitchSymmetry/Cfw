@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/atmosphere-nx/atmosphere-build:latest
 
     steps:
       - name: Checkout code
@@ -15,10 +17,11 @@ jobs:
         with:
           submodules: recursive
 
-      - name: Build using official Atmosphere Dockerfile
+      - name: Build Atmosphere
         run: |
-          docker build -t atmosphere-build .
-          docker run --rm -v "$PWD:/work" -w /work atmosphere-build bash -c "make -j$(nproc) && make release"
+          git config --global --add safe.directory '*'
+          make -j1
+          make release
 
       - name: Upload Build
         uses: actions/upload-artifact@v4
